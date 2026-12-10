@@ -208,17 +208,25 @@ with description('Testing of parsers'):
                 result_f5d = line['orig']
                 assert result_f5d == expected_f5d
                 break
-    with it('F5D(REE) parser detects and stores file format errors'):
+    with it('F5D(REE) parser returns the successful source recovery'):
         with CchFile('spec/curve_files/F5D_0238_0762_20211008.1') as cch_file:
-            for line in cch_file:
-                expected_f5d = 'ES0237000000130940CT0F;2021/06/01 01:00;1;189;;;;;;0;0;TA/202100018520;\r\n'
-                result_f5d = line['orig']
-                assert result_f5d == expected_f5d
-                assert len(cch_file.errors) == 1
-                error = next(iter(cch_file.errors))
-                assert error.startswith("('source', ")
-                assert 'Field may not be null.' in error
-                break
+            line = next(cch_file)
+            assert line['cchfact'].data['source'] == 1
+            assert not cch_file.errors
+
+    with it('F5D and RF5D report errors from the final validation'):
+        path = 'spec/curve_files/F5D_0238_0762_20211008.1'
+        with open(path, 'rb') as fixture:
+            recovered = fixture.readline().replace(b';;0;0;', b';;9;0;')
+            invalid = recovered.replace(b'2021/06/01', b'2021/06/99')
+        for parser in (F5d(), Rf5d()):
+            parsed, errors = parser.parse_line(recovered)
+            assert parsed['cchfact'].data['source'] == 1
+            assert not errors
+
+            parsed, errors = parser.parse_line(invalid)
+            assert set(errors) == {'datetime'}
+            assert isinstance(parsed['cchfact'], dict)
 
     with it('test to get MHCIL parser'):
         for filename in self.mhcil_filenames:

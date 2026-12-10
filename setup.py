@@ -30,7 +30,7 @@ class Clean(_clean):
 
 setup(
     name='cchloader',
-    version='5.3.0',
+    version='5.3.1',
     packages=find_packages(),
     url='https://github.com/gisce/cchloader',
     license='GPLv3',
